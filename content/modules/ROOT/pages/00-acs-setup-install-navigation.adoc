@@ -256,6 +256,54 @@ frontend-5c487dcb47-z9stn            1/1     Running   0          54s
 payment-processor-6644dfc5b7-5vzqh   1/1     Running   0          51s
 ----
 
+=== Troubleshooting: Frontend ImagePullBackOff
+
+If frontend pods show `ImagePullBackOff` or `ErrImagePull` status, this indicates authentication issues pulling from your Quay registry.
+
+*Common Symptoms:*
+
+[source,text]
+----
+Failed to pull image: unable to retrieve auth token: invalid username/password
+----
+
+*Solution:*
+
+The setup script should have created the pull secret automatically. If it's missing, create it manually:
+
+[source,bash,subs="+macros,+attributes",role=execute]
+----
+# Get your cluster's Quay URL dynamically
+QUAY_URL=$(oc get route registry-quay -n quay -o jsonpath='{.spec.host}')
+
+# Get Quay admin password
+QUAY_PASSWORD=$(oc get secret -n quay quay-admin-password \
+  -o jsonpath='{.data.password}' | base64 -d)
+
+# Create image pull secret
+oc create secret docker-registry quay-pull-secret \
+  --docker-server="${QUAY_URL}" \
+  --docker-username="admin" \
+  --docker-password="${QUAY_PASSWORD}" \
+  -n patient-portal --dry-run=client -o yaml | oc apply -f -
+
+# Add secret to default service account
+oc patch serviceaccount default -n patient-portal \
+  -p '{"imagePullSecrets": [{"name": "quay-pull-secret"}]}'
+
+# Restart frontend pods
+oc delete pod -n patient-portal -l app=frontend
+----
+
+Wait 10-15 seconds and verify pods are running:
+
+[source,bash,subs="+macros,+attributes",role=execute]
+----
+oc get pods -n patient-portal
+----
+
+NOTE: If you made the frontend repository *public* in Quay (recommended for workshops), the pull secret is not strictly required but is created for consistency.
+
 == Security Exercise: Trusted Image Pulls from Quay
 
 You built, scanned, and deployed the *frontend* image through Quay. Before moving on, verify that OpenShift is running the same image you pushed—not an unexpected registry, tag, or stale pull.
