@@ -222,6 +222,8 @@ route.route.openshift.io/frontend-patient-route created
 service/frontend-service created
 deployment.apps/payment-processor created
 service/payment-service created
+secret/quay-pull-secret created
+serviceaccount/default patched
 NAME                                 READY   STATUS    RESTARTS   AGE
 database-758f8f75f7-46ndf            1/1     Running   0          12s
 frontend-5c487dcb47-7gsm7            1/1     Running   0          10s
@@ -233,6 +235,8 @@ payment-processor-6644dfc5b7-9vl7b   1/1     Running   0          8s
 
 Patient portal deployed. Frontend image: quay-h2xfr.apps.cluster-h2xfr.h2xfr.sandbox2437.opentlc.com/quayadmin/frontend:0.1
 ----
+
+NOTE: The setup script automatically creates a `quay-pull-secret` with Quay admin credentials and adds it to the default service account in the `patient-portal` namespace. This allows OpenShift to pull the frontend image from your private Quay registry.
 
 Verify the application is running:
 

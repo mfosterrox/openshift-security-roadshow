@@ -137,6 +137,19 @@ deploy_skupper() {
     "${APP_HOME}/skupper-demo/frontend.yml"
 
   oc apply -f "${APP_HOME}/skupper-demo/"
+
+  # Create image pull secret for Quay authentication
+  QUAY_ADMIN_PASSWORD=$(oc get secret -n quay quay-admin-password -o jsonpath='{.data.password}' | base64 -d)
+  oc create secret docker-registry quay-pull-secret \
+    --docker-server="${QUAY_URL}" \
+    --docker-username="admin" \
+    --docker-password="${QUAY_ADMIN_PASSWORD}" \
+    -n patient-portal --dry-run=client -o yaml | oc apply -f -
+
+  # Add secret to default service account
+  oc patch serviceaccount default -n patient-portal \
+    -p '{"imagePullSecrets": [{"name": "quay-pull-secret"}]}'
+
   oc get pods -n patient-portal
   echo ""
   echo "Patient portal deployed. Frontend image: ${QUAY_URL}/${QUAY_USER}/frontend:0.1"
