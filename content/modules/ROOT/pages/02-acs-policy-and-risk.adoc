@@ -377,9 +377,13 @@ oc apply -f $APP_HOME/skupper-demo/frontend.yml
 [start=15]
 . Verify the frontend application against the policies you've created:
 
+NOTE: Ensure `$ROX_CENTRAL_ADDRESS` and `$APP_HOME` are set. If not: `source ~/.acs-roadshow/env`
+
 [source,bash,subs="+macros,+attributes",role=execute]
 ----
-roxctl -e $ROX_CENTRAL_ADDRESS:443 deployment check --file $APP_HOME/skupper-demo/frontend.yml --insecure-skip-tls-verify
+roxctl -e $ROX_CENTRAL_ADDRESS:443 deployment check \
+  --file $APP_HOME/skupper-demo/frontend.yml \
+  --insecure-skip-tls-verify
 ----
 
 image::04-deploy-04.png[link=self, window=blank, width=100%]
