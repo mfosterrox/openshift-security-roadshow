@@ -162,7 +162,14 @@ spec:
 EOF
 
 echo "Testing same-namespace (should work):"
-oc exec -n 301-03-tenant-a deploy/app -- python3 -c "import urllib.request; print(urllib.request.urlopen('http://app.301-03-tenant-a.svc:8080/', timeout=8).status)"
+oc exec -n 301-03-tenant-a deploy/app -- python3 -c "
+import urllib.request
+try:
+    response = urllib.request.urlopen('http://app.301-03-tenant-a.svc:8080/', timeout=8)
+    print('PASS: Same-namespace connection succeeded (status %s)' % response.status)
+except Exception as e:
+    print('FAIL: Same-namespace blocked (%s) - tenant NetworkPolicy not working' % type(e).__name__)
+"
 
 echo ""
 echo "Testing cross-tenant (should still be blocked by ANP):"
@@ -176,7 +183,7 @@ except Exception as e:
 "
 ----
 
-TIP: Same-namespace prints `200`. Cross-tenant prints `PASS: Still blocked by ANP`. This proves tenant NetworkPolicy did not weaken the platform ANP.
+TIP: Same-namespace prints `PASS: Same-namespace connection succeeded (status 200)`. Cross-tenant prints `PASS: Still blocked by ANP`. This proves tenant NetworkPolicy did not weaken the platform ANP.
 ====
 
 == Debrief
