@@ -96,9 +96,12 @@ Let's run the check again to check if the policies were successful.
 [start=1]
 . Perform an image security scan using roxctl to check for policy violations:
 
+NOTE: Ensure environment variables are set. If not: `source ~/.acs-roadshow/env`
+
 [source,bash,subs="+macros,+attributes",role=execute]
 ----
-roxctl -e $ROX_CENTRAL_ADDRESS:443 image check --image $QUAY_URL/$QUAY_USER/frontend:0.1
+roxctl -e $ROX_CENTRAL_ADDRESS:443 image check \
+  --image $QUAY_URL/$QUAY_USER/frontend:0.1
 ----
 
 *Expected:* Failing APK and GitOps-managed policies. If you created *Alpine Linux Package Manager in Image - Enforce Deploy* in xref:02-acs-policy-and-risk.adoc[02 Policy and Risk], it appears here as well.

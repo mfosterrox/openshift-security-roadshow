@@ -97,7 +97,7 @@ Priority: 10 DNS, 20/21 intra-namespace, 50 deny other workshop tenants. Lower n
 
 [source,bash,subs="+macros,+attributes",role=execute]
 ----
-cd ~/openshift-security-roadshow/setup/anp-lab
+cd ~/ocp5-rhacs-showroom/setup/anp-lab
 oc apply -f allow-dns.yaml
 oc apply -f allow-intra-tenant.yaml
 oc apply -f deny-cross-tenant.yaml
@@ -112,10 +112,17 @@ TIP: Four ANP objects. `BaselineAdminNetworkPolicy/default` is unchanged if it e
 ====
 [source,bash,subs="+macros,+attributes",role=execute]
 ----
-oc exec -n 301-03-tenant-a deploy/app -- python3 -c "import urllib.request; urllib.request.urlopen('http://app.301-03-tenant-b.svc:8080/', timeout=8)"
+oc exec -n 301-03-tenant-a deploy/app -- python3 -c "
+import urllib.request
+try:
+    urllib.request.urlopen('http://app.301-03-tenant-b.svc:8080/', timeout=8)
+    print('FAIL: Connection succeeded (ANP not blocking)')
+except Exception as e:
+    print('PASS: Connection blocked by ANP (%s)' % type(e).__name__)
+"
 ----
 
-TIP: Timeout or URLError. Cross-tenant ingress is denied. In-namespace DNS still works because of `stride-allow-dns`.
+TIP: Prints `PASS: Connection blocked by ANP (URLError)`. The timeout proves cross-tenant ingress is denied. In-namespace DNS still works because of `stride-allow-dns`.
 ====
 
 .Prove a tenant cannot delete the ANP
@@ -153,11 +160,30 @@ spec:
   - from:
     - podSelector: {}
 EOF
-oc exec -n 301-03-tenant-a deploy/app -- python3 -c "import urllib.request; print(urllib.request.urlopen('http://app.301-03-tenant-a.svc:8080/', timeout=8).status)"
-oc exec -n 301-03-tenant-a deploy/app -- python3 -c "import urllib.request; urllib.request.urlopen('http://app.301-03-tenant-b.svc:8080/', timeout=8)"
+
+echo "Testing same-namespace (should work):"
+oc exec -n 301-03-tenant-a deploy/app -- python3 -c "
+import urllib.request
+try:
+    response = urllib.request.urlopen('http://app.301-03-tenant-a.svc:8080/', timeout=8)
+    print('PASS: Same-namespace connection succeeded (status %s)' % response.status)
+except Exception as e:
+    print('FAIL: Same-namespace blocked (%s) - tenant NetworkPolicy not working' % type(e).__name__)
+"
+
+echo ""
+echo "Testing cross-tenant (should still be blocked by ANP):"
+oc exec -n 301-03-tenant-a deploy/app -- python3 -c "
+import urllib.request
+try:
+    urllib.request.urlopen('http://app.301-03-tenant-b.svc:8080/', timeout=8)
+    print('FAIL: Connection succeeded (ANP not enforcing)')
+except Exception as e:
+    print('PASS: Still blocked by ANP (tenant NetworkPolicy cannot override)')
+"
 ----
 
-TIP: Same-namespace `200`. Cross-tenant still fails. Tenant NP did not override ANP.
+TIP: Same-namespace prints `PASS: Same-namespace connection succeeded (status 200)`. Cross-tenant prints `PASS: Still blocked by ANP`. This proves tenant NetworkPolicy did not weaken the platform ANP.
 ====
 
 == Debrief

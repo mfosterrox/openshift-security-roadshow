@@ -84,7 +84,7 @@ The script checks Quay first. If the MinIO pod is in `ImagePullBackOff` because 
 [source,bash,subs="+macros,+attributes",role=execute]
 ----
 git clone https://github.com/mfosterrox/openshift-security-roadshow.git
-cd openshift-security-roadshow
+cd ocp5-rhacs-showroom
 bash setup/lab-environment.sh \
   --quay-user {quay_admin_username} \
   --quay-password '{quay_admin_password}'
@@ -201,15 +201,15 @@ After making the *frontend* repository public, run the second setup phase:
 
 [source,bash,subs="+macros,+attributes",role=execute]
 ----
-cd ~/openshift-security-roadshow
+cd ~/ocp5-rhacs-showroom
 bash setup/lab-environment.sh --deploy-skupper-only
 ----
 
 [.console-output]
 [source,bash,subs="+macros,+attributes"]
 ----
-[lab-user@bastion openshift-security-roadshow]$ cd ~/openshift-security-roadshow
-[lab-user@bastion openshift-security-roadshow]$ bash setup/lab-environment.sh --deploy-skupper-only
+[lab-user@bastion ocp5-rhacs-showroom]$ cd ~/ocp5-rhacs-showroom
+[lab-user@bastion ocp5-rhacs-showroom]$ bash setup/lab-environment.sh --deploy-skupper-only
 
 ==> Deploying patient-portal application (Skupper demo)
 ------------------------------------------------------------------------
@@ -222,6 +222,8 @@ route.route.openshift.io/frontend-patient-route created
 service/frontend-service created
 deployment.apps/payment-processor created
 service/payment-service created
+secret/quay-pull-secret created
+serviceaccount/default patched
 NAME                                 READY   STATUS    RESTARTS   AGE
 database-758f8f75f7-46ndf            1/1     Running   0          12s
 frontend-5c487dcb47-7gsm7            1/1     Running   0          10s
@@ -233,6 +235,8 @@ payment-processor-6644dfc5b7-9vl7b   1/1     Running   0          8s
 
 Patient portal deployed. Frontend image: quay-h2xfr.apps.cluster-h2xfr.h2xfr.sandbox2437.opentlc.com/quayadmin/frontend:0.1
 ----
+
+NOTE: The setup script automatically creates a `quay-pull-secret` with Quay admin credentials and adds it to the default service account in the `patient-portal` namespace. This allows OpenShift to pull the frontend image from your private Quay registry.
 
 Verify the application is running:
 
@@ -251,6 +255,54 @@ frontend-5c487dcb47-f25hm            1/1     Running   0          54s
 frontend-5c487dcb47-z9stn            1/1     Running   0          54s
 payment-processor-6644dfc5b7-5vzqh   1/1     Running   0          51s
 ----
+
+=== Troubleshooting: Frontend ImagePullBackOff
+
+If frontend pods show `ImagePullBackOff` or `ErrImagePull` status, this indicates authentication issues pulling from your Quay registry.
+
+*Common Symptoms:*
+
+[source,text]
+----
+Failed to pull image: unable to retrieve auth token: invalid username/password
+----
+
+*Solution:*
+
+The setup script should have created the pull secret automatically. If it's missing, create it manually:
+
+[source,bash,subs="+macros,+attributes",role=execute]
+----
+# Get your cluster's Quay URL dynamically
+QUAY_URL=$(oc get route registry-quay -n quay -o jsonpath='{.spec.host}')
+
+# Get Quay admin password
+QUAY_PASSWORD=$(oc get secret -n quay quay-admin-password \
+  -o jsonpath='{.data.password}' | base64 -d)
+
+# Create image pull secret
+oc create secret docker-registry quay-pull-secret \
+  --docker-server="${QUAY_URL}" \
+  --docker-username="admin" \
+  --docker-password="${QUAY_PASSWORD}" \
+  -n patient-portal --dry-run=client -o yaml | oc apply -f -
+
+# Add secret to default service account
+oc patch serviceaccount default -n patient-portal \
+  -p '{"imagePullSecrets": [{"name": "quay-pull-secret"}]}'
+
+# Restart frontend pods
+oc delete pod -n patient-portal -l app=frontend
+----
+
+Wait 10-15 seconds and verify pods are running:
+
+[source,bash,subs="+macros,+attributes",role=execute]
+----
+oc get pods -n patient-portal
+----
+
+NOTE: If you made the frontend repository *public* in Quay (recommended for workshops), the pull secret is not strictly required but is created for consistency.
 
 == Security Exercise: Trusted Image Pulls from Quay
 

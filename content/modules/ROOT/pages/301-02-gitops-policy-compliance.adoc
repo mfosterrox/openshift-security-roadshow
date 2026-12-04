@@ -65,7 +65,7 @@ YAML lives in this roadshow repo (`setup/gitops-lab/`). The helper rewrites the 
 
 [source,bash,subs="+macros,+attributes",role=execute]
 ----
-cd ~/openshift-security-roadshow/setup/gitops-lab
+cd ~/ocp5-rhacs-showroom/setup/gitops-lab
 chmod +x apply-pinned.sh
 ./apply-pinned.sh
 ----
@@ -106,7 +106,7 @@ TIP: Prints `200`. The process is `python3`; ACS can still see exec in 301-04/05
 [source,bash,subs="+macros,+attributes",role=execute]
 ----
 oc get crd applications.argoproj.io 2>/dev/null && oc get argocd -A || echo "OpenShift GitOps not installed — oc apply -k is the GitOps path for this lab"
-ls ~/openshift-security-roadshow/setup/gitops-lab
+ls ~/ocp5-rhacs-showroom/setup/gitops-lab
 ----
 
 TIP: The kustomize directory *is* the desired state. On a customer cluster you would point an `Application` at this path in Git. You already applied it; skip creating an Application that needs a clone URL.
@@ -122,13 +122,13 @@ What breaks without this:
 * Docker Hub Python in a “hardened” program → you skipped the catalog you already pay for
 * Policy YAML only on the hub, workloads still click-ops → two sources of truth
 
-IMPORTANT: pin digest, UBI Python from https://images.redhat.com/[images.redhat.com], no automount. Leave `301-02-python` running if you are continuing to 301-04.
+IMPORTANT: pin digest, UBI Python from https://images.redhat.com/[images.redhat.com], no automount. Leave `301-02-python` running if you are continuing to 301-04, 301-06, or 301-07.
 
 image::https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExa3R1YjV5eGt3MTQ2a2UxOGM0ZThzaTQwdXE3cHdmMGo3NXUzOHB0MiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/MrCYIN3x0SgdG/giphy.gif[link=self, window=blank, width=100%, class="center"]
 
 == Cleanup
 
-Deletes project `301-02-python`. Skip cleanup if you are going straight to 301-04 / 301-06.
+Deletes project `301-02-python`. Skip cleanup if you are going straight to 301-04, 301-06, or 301-07 (all three reference this deployment).
 
 :lab-cleanup-module: 301-02
 include::partial$lab-cleanup.adoc[]

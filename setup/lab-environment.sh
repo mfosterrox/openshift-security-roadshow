@@ -137,6 +137,19 @@ deploy_skupper() {
     "${APP_HOME}/skupper-demo/frontend.yml"
 
   oc apply -f "${APP_HOME}/skupper-demo/"
+
+  # Create image pull secret for Quay authentication
+  QUAY_ADMIN_PASSWORD=$(oc get secret -n quay quay-admin-password -o jsonpath='{.data.password}' | base64 -d)
+  oc create secret docker-registry quay-pull-secret \
+    --docker-server="${QUAY_URL}" \
+    --docker-username="admin" \
+    --docker-password="${QUAY_ADMIN_PASSWORD}" \
+    -n patient-portal --dry-run=client -o yaml | oc apply -f -
+
+  # Add secret to default service account
+  oc patch serviceaccount default -n patient-portal \
+    -p '{"imagePullSecrets": [{"name": "quay-pull-secret"}]}'
+
   oc get pods -n patient-portal
   echo ""
   echo "Patient portal deployed. Frontend image: ${QUAY_URL}/${QUAY_USER}/frontend:0.1"
@@ -173,17 +186,17 @@ do_verify_admin() {
 }
 
 do_wait_central() {
-  if ! oc -n stackrox get route central >/dev/null 2>&1; then
-    echo "Error: RHACS Central route not found in namespace stackrox." >&2
-    echo "Ensure RHACS is installed (Central route in namespace stackrox) before running this script." >&2
+  if ! oc -n rhacs-operator get route central >/dev/null 2>&1; then
+    echo "Error: RHACS Central route not found in namespace rhacs-operator." >&2
+    echo "Ensure RHACS is installed (Central route in namespace rhacs-operator) before running this script." >&2
     return 1
   fi
-  oc -n stackrox wait --for=condition=available --timeout=300s deployment/central 2>/dev/null \
+  oc -n rhacs-operator wait --for=condition=available --timeout=300s deployment/central 2>/dev/null \
     || echo "NOTE: Central deployment not yet Available; continuing with route lookup."
 }
 
 do_cli_vars() {
-  ROX_CENTRAL_ADDRESS="$(oc -n stackrox get route central -o jsonpath='{.spec.host}')"
+  ROX_CENTRAL_ADDRESS="$(oc -n rhacs-operator get route central -o jsonpath='{.spec.host}')"
   ROX_CENTRAL_ADDRESS="${ROX_CENTRAL_ADDRESS#https://}"
   ROX_CENTRAL_ADDRESS="${ROX_CENTRAL_ADDRESS#http://}"
   persist_var ROX_CENTRAL_ADDRESS "${ROX_CENTRAL_ADDRESS}"
@@ -193,7 +206,7 @@ do_cli_vars() {
   fi
 
   if [[ -z "${ROX_PASSWORD:-}" ]]; then
-    ROX_PASSWORD="$(oc -n stackrox get secret central-htpasswd -o jsonpath='{.data.password}' 2>/dev/null | base64 -d 2>/dev/null || true)"
+    ROX_PASSWORD="$(oc -n rhacs-operator get secret central-admin-password -o jsonpath='{.data.password}' 2>/dev/null | base64 -d 2>/dev/null || true)"
   fi
   if [[ -n "${ROX_PASSWORD:-}" ]]; then
     persist_var ROX_PASSWORD "${ROX_PASSWORD}"
@@ -201,7 +214,7 @@ do_cli_vars() {
 
   if [[ -z "${ROX_API_TOKEN:-}" ]]; then
     if [[ -z "${ROX_PASSWORD:-}" ]]; then
-      echo "Error: ROX_API_TOKEN is unset and could not read ROX_PASSWORD from central-htpasswd." >&2
+      echo "Error: ROX_API_TOKEN is unset and could not read ROX_PASSWORD from central-admin-password." >&2
       return 1
     fi
     token_json="$(curl -ksS --connect-timeout 15 --max-time 60 \
