@@ -130,7 +130,7 @@ TIP: Empty `stackrox-*` means the notifier was not configured—open **Violation
 ====
 [source,bash,subs="+macros,+attributes",role=execute]
 ----
-oc get route central -n stackrox -o jsonpath='https://{.spec.host}{"\n"}'
+oc get route central -n rhacs-operator -o jsonpath='https://{.spec.host}{"\n"}'
 oc get events -n 301-04-runtime --sort-by='.lastTimestamp' 2>/dev/null | tail -20
 oc get events -n 301-05-ir --sort-by='.lastTimestamp' 2>/dev/null | tail -20
 ----
