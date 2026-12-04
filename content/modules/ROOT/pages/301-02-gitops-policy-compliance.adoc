@@ -122,13 +122,13 @@ What breaks without this:
 * Docker Hub Python in a “hardened” program → you skipped the catalog you already pay for
 * Policy YAML only on the hub, workloads still click-ops → two sources of truth
 
-IMPORTANT: pin digest, UBI Python from https://images.redhat.com/[images.redhat.com], no automount. Leave `301-02-python` running if you are continuing to 301-04.
+IMPORTANT: pin digest, UBI Python from https://images.redhat.com/[images.redhat.com], no automount. Leave `301-02-python` running if you are continuing to 301-04, 301-06, or 301-07.
 
 image::https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExa3R1YjV5eGt3MTQ2a2UxOGM0ZThzaTQwdXE3cHdmMGo3NXUzOHB0MiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/MrCYIN3x0SgdG/giphy.gif[link=self, window=blank, width=100%, class="center"]
 
 == Cleanup
 
-Deletes project `301-02-python`. Skip cleanup if you are going straight to 301-04 / 301-06.
+Deletes project `301-02-python`. Skip cleanup if you are going straight to 301-04, 301-06, or 301-07 (all three reference this deployment).
 
 :lab-cleanup-module: 301-02
 include::partial$lab-cleanup.adoc[]
